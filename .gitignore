@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+*.pkl
+/font/Chess.*
+/wasm/uci
+/shots/
+.DS_Store
