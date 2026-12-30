@@ -43,6 +43,15 @@ make serve                              # the page, on port 8000
 
 After changing the engine, run `make engine` (needs Clang and LLD). To rebuild the page's HarfBuzz, run `make harfbuzz HARFBUZZ=<its source>` (also needs a WASI sysroot). The current one was built from version 15.2.0, commit `c63b769`.
 
+<!--more-->
+## More fonts like this
+- [ConnectFour.ttf](https://cozy-isaac.github.io/connect-four-font/): plays Connect Four
+- [Garden.ttf](https://cozy-isaac.github.io/garden-font/): turns writing into a garden
+- [Othello.ttf](https://cozy-isaac.github.io/othello-font/): plays Othello
+- [Minesweeper.ttf](https://cozy-isaac.github.io/minesweeper-font/): turns words into minefields
+- [Life.ttf](https://cozy-isaac.github.io/life-font/): brings your words to life
+<!--/more-->
+
 ## License and credits
 The code is under the [MIT License](LICENSE). The parts it builds on keep their own licenses:
 - HarfBuzz: see `third_party/harfbuzz/COPYING`.
