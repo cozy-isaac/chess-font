@@ -12,8 +12,8 @@ with sync_playwright() as p:
         t.wait_for_selector("form.wasm",timeout=15000); t.screenshot(path=f"{out}/{n}0.png")
         say=lambda:t.evaluate("document.getElementById('live').textContent")
         def typed(s):
-            t.keyboard.type(s); a=time.time(); t.wait_for_timeout(60)
-            t.wait_for_function("v=>window.__v!==v&&document.getElementById('live').textContent&&!document.getElementById('live').textContent.includes('thinking')",arg=None); t.wait_for_timeout(700); return say()
+            t.evaluate("document.getElementById('live').textContent=''"); t.keyboard.type(s)          # the page writes here again once the font has answered
+            t.wait_for_timeout(1500); t.wait_for_function("document.getElementById('live').textContent"); return say()
         t.locator("#game").focus(); print(n, "Nf3:", typed("Nf3")); print("  d2d4:", typed("d2d4")); t.keyboard.type("Nd2"); t.wait_for_timeout(400); print("  Nd2:", say()); t.screenshot(path=f"{out}/{n}1.png", full_page=True)
         for _ in "d2": t.keyboard.press("Backspace")
         print("  Nbd2:", typed("bd2")); t.locator("#strength").fill("10"); t.wait_for_timeout(300); print("  slider clears:", repr(t.locator("#game").input_value()), t.evaluate("document.getElementById('axis').textContent"), say())

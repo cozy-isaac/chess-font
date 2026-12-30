@@ -28,9 +28,9 @@ A font with a strong chess engine in its `Wasm` table, a `STRG` axis that sets h
 - A capital B is a bishop. A lower-case b is the b file, unless no pawn can make that move and a bishop can.
 - The page shapes each new text twice. With the feature `WAIT` on, the program shows your move and "thinking..." without searching. Then it shapes again to get the reply.
 - `font_copy_coords` gives the axis as a number from -16384 to 16384, with 0 at the default of 5.
-- The engine: bitboards, alpha-beta with a transposition table, null moves and late move reductions, and PeSTO's piece values. Levels 1 to 5 search a fixed depth and misjudge each move by a random amount that depends only on the game. Levels 6 to 10 have a budget of positions.
+- The engine: bitboards, alpha-beta with a transposition table, null moves and late move reductions, and PeSTO's piece values. Levels 1 to 5 search a fixed depth and misjudge each move by a random amount that depends only on the game. Levels 6 to 10 have a budget of positions. They always play the best move they find: an earlier version picked its first moves partly at random, which cost about a fifth of a pawn each and added little, since the same game must always replay the same way.
 - HarfBuzz reads the program's memory directly, but browsers keep the two memories apart. `harfbuzz.js` copies each range HarfBuzz checks with `validate_app_addr`, and copies it back when HarfBuzz's function returns.
-- The page's HarfBuzz is built with `HB_NO_WASM_BUDGET`, which is only safe because it only ever opens our own font. An ordinary build with its limits on draws the same boards up to strength 8 and stops the program at 10.
+- The page's HarfBuzz is built with `HB_NO_WASM_BUDGET`, which is only safe because it only ever opens our own font. An ordinary build with its limits on draws the same boards up to strength 7 if the game is typed one move at a time, and stops the program from 8 up.
 
 ## How the GSUB engine works
 - Almost everything is GSUB type 8 (reverse chaining single substitution). It is contextual, works in place from right to left, and so can ripple a signal leftward in one pass.

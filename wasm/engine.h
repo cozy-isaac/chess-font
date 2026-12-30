@@ -323,9 +323,8 @@ static Move think(const Pos *p, int level, u64 salt) {
   Move best = l[0]; last_score = 0;
   for (int i = 0; i < n; i++) v[i] = p->at[TO(l[i])] == 15 ? 0 : SEEV[p->at[TO(l[i])] & 7] * 16 - (p->at[FROM(l[i])] & 7);
   for (int i = 0; i < n; i++) pick(l, v, i, n);
-  if (L->noise || (p->stm && p->half + nseen < 12)) {                // the weak levels, and a little variety in everyone's first moves
-    int noise = L->noise ? L->noise : 14, d = L->noise ? L->depth : 3, top = -INF;
-    limit = 1 << 30;
+  if (L->noise) {                                                    // the weak levels
+    int noise = L->noise, d = L->depth, top = -INF;
     for (int i = 0; i < n; i++) {
       Pos q; q = *p; make(&q, l[i]); seen[nseen++] = q.key;
       int s = -search(&q, d - 1, -INF, INF, 1, 1, l[i]); nseen--;

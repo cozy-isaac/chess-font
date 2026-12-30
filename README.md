@@ -21,15 +21,15 @@ The axis is called `STRG` and runs from 1 to 10, with 5 as the default. These ar
 | 1 | looks 1 move ahead, and often misjudges | 1320 | 0% | 18 |
 | 4 | looks 2 half-moves ahead | 1320 | 45% | 31 |
 | 5 | looks 3 half-moves ahead | 1500 | 50% | 19 |
-| 6 | 3,000 | 1600 | 69% | 31 |
-| 8 | 50,000 | 2000 | 74% | 31 |
-| 10 | 800,000 | 2500 | 87% | 31 |
-| 10 | 800,000 | 2850 | 42% | 19 |
+| 6 | 3,000 | 1600 | 68% | 22 |
+| 8 | 50,000 | 2000 | 88% | 21 |
+| 10 | 800,000 | 2500 | 88% | 21 |
+| 10 | 800,000 | 2850 | 38% | 21 |
 
 At 10, a move takes about half a second in a browser on a desktop computer.
 
 ## Use it somewhere else
-Any program that uses HarfBuzz built with `-Dwasm=enabled` can run it. HarfBuzz's standard limits stop a program that runs too long: strengths up to 8 fit in our tests, and 10 doesn't. In other apps, turn on the feature `ss01`, or start the text with the word `chess`, to play the simple version. It only understands moves typed as two squares, and its pawns always become queens.
+Any program that uses HarfBuzz built with `-Dwasm=enabled` can run it. HarfBuzz's standard limits stop a program that runs too long: with a game typed one move at a time, strengths up to 7 fit in our tests, and 8 to 10 don't. Opening a long game all at once takes more, because every move has to be worked out again. In other apps, turn on the feature `ss01`, or start the text with the word `chess`, to play the simple version. It only understands moves typed as two squares, and its pawns always become queens.
 
 You are white and go first. The two ways of typing moves can be mixed. If a move could mean two pieces, the font asks which: "Nbd2 or Nfd2?"
 
