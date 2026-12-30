@@ -14,6 +14,8 @@ with sync_playwright() as p:
         def typed(s):
             t.keyboard.type(s); a=time.time(); t.wait_for_timeout(60)
             t.wait_for_function("v=>window.__v!==v&&document.getElementById('live').textContent&&!document.getElementById('live').textContent.includes('thinking')",arg=None); t.wait_for_timeout(700); return say()
-        t.locator("#game").focus(); print(n,"e2e4:",typed("e2e4")); print("  g1f3:",typed("g1f3")); t.keyboard.type("f1"); t.wait_for_timeout(400); t.screenshot(path=f"{out}/{n}1.png",full_page=True)
-        t.keyboard.press("Backspace"); t.keyboard.press("Backspace"); t.locator("#strength").fill("10"); t.wait_for_timeout(300); print("  slider clears:",repr(t.locator("#game").input_value()),t.evaluate("document.getElementById('axis').textContent"),say()); t.locator("#game").focus(); print("  at 10:",typed("e2e4")); print("  trap:",typed("e1e3"))
+        t.locator("#game").focus(); print(n, "Nf3:", typed("Nf3")); print("  d2d4:", typed("d2d4")); t.keyboard.type("Nd2"); t.wait_for_timeout(400); print("  Nd2:", say()); t.screenshot(path=f"{out}/{n}1.png", full_page=True)
+        for _ in "d2": t.keyboard.press("Backspace")
+        print("  Nbd2:", typed("bd2")); t.locator("#strength").fill("10"); t.wait_for_timeout(300); print("  slider clears:", repr(t.locator("#game").input_value()), t.evaluate("document.getElementById('axis').textContent"), say())
+        t.locator("#game").focus(); print("  at 10:", typed("e4")); print("  Ke3:", typed("Ke3"))
         print("  sideways:",t.evaluate("document.documentElement.scrollWidth-innerWidth"),"errors:",log)

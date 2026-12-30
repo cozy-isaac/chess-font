@@ -13,7 +13,7 @@
 <meta property="og:image:alt" content="A chessboard drawn by the font, with the words: checkmate - the font wins">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-@font-face{font-family:Chess;src:url(Chess.woff2?v=bbbea5de) format("woff2")}
+@font-face{font-family:Chess;src:url(Chess.woff2?v=f2294e46) format("woff2")}
 @font-face{font-family:Rubik;font-weight:400 600;font-display:swap;src:url(Rubik.woff2) format("woff2")}
 :root{color-scheme:light dark;--bg:light-dark(#a9d4ee,#0e2230);--ink:light-dark(#0d2433,#e4f3fc);--band:light-dark(#fff,#091720);--card:light-dark(#e6f4fc,#1b3a4e)}
 *{box-sizing:border-box;min-width:0}
@@ -54,31 +54,33 @@ kbd{font:600 .95em/1.3 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;
 .level code{grid-column:1/-1;font:15px ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace}
 .note{margin:10px 4px 0;display:none}.plain .simple{display:block}.loading:not(.plain) .change{display:block}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+@media(min-width:641px){.loading:not(.plain) textarea{width:12em;font-size:clamp(38px,min(4.25vw,7.2vh),58px)}}
 @media(max-width:640px){textarea{width:8.1em;font-size:calc((100vw - 62px)/8.1)}}
 </style><noscript><style>.simple{display:block}</style></noscript></head><body><main>
 <section class="band"><div class="play">
 <div><hgroup><p class="file">Chess.ttf</p><h1>This font plays chess</h1></hgroup>
 <p>And it plays well. You’re white and go first.</p>
-<p>Type the square you’re moving from, then the square you’re moving to, like <kbd>e2e4</kbd>. After the first square, green dots show where that piece can go. The font answers, and the yellow squares show its move.</p>
-<p>To castle, move your king two squares, like <kbd>e1g1</kbd>. A pawn that reaches the far side becomes a queen.</p>
+<p>Type moves in chess notation, like <kbd>e4</kbd> or <kbd>Nf3</kbd>. Or type the square you’re moving from and the square you’re moving to, like <kbd>g1f3</kbd>. You can mix the two, and green dots show where a piece can go.</p>
+<p>To castle, type <kbd>O-O</kbd>, or <kbd>O-O-O</kbd> for the long side. When your pawn reaches the far side, type the piece you want: <kbd>q</kbd> <kbd>r</kbd> <kbd>b</kbd> or <kbd>n</kbd>.</p>
+<p class="cap">In chess notation, N is a knight, B a bishop, R a rook, Q the queen and K the king. Pawns have no letter. An x means taking a piece, like <kbd>exd5</kbd>.</p>
 <p>It’s a variable font. Most of those let you change how bold the letters are. In this one, you change how good it is at chess.</p>
 <p class="cap">Tested in Chrome and Firefox.</p></div>
 <form autocomplete="off">
 <div class="level"><label for="strength">Strength</label><input type="range" id="strength" min="1" max="10" value="5" list="steps"><code>font-variation-settings: <b id="axis">"STRG" 5</b></code>
 <datalist id="steps"><option>1<option>2<option>3<option>4<option>5<option>6<option>7<option>8<option>9<option>10</datalist></div>
 <label class="box">
-<textarea id="game" data-worker="harfbuzz.js?v=0ce978c8" data-harfbuzz="harfbuzz.wasm?v=f30f2f08" data-font="Chess.ttf?v=6af8de82" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" placeholder="chess" aria-label="Chess. Type a move as two squares, such as e2e4"></textarea>
+<textarea id="game" data-worker="harfbuzz.js?v=aae3ec5f" data-harfbuzz="harfbuzz.wasm?v=f30f2f08" data-font="Chess.ttf?v=8e9d6734" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" placeholder="chess" aria-label="Chess. Type a move, such as e4 or e2e4"></textarea>
 <span class="say off">Click to play</span><span class="say off go">Click to keep playing</span>
 <span class="say idle">Not playing</span><span class="say on">You’re playing. Just type</span>
 </label>
-<div class="under"><span>Press Backspace four times to undo a move</span><button type="reset">Start over</button></div>
-<p class="cap note simple">The strong version needs JavaScript and WebAssembly, and it couldn’t start here. You’re playing the font’s simple version, which is much weaker and stops after 33 moves.</p>
+<div class="under"><span>Backspace undoes anything</span><button type="reset">Start over</button></div>
+<p class="cap note simple">The strong version needs JavaScript and WebAssembly, and it couldn’t start here. You’re playing the font’s simple version. It’s much weaker, stops after 33 moves, and only understands moves like <kbd>e2e4</kbd>. Its pawns always become queens.</p>
 <p class="cap note change">Changing the strength starts a new game.</p>
 <p id="live" aria-live="polite"></p></form>
 </div></section>
 <section class="band how"><div>
 <h2>How this works</h2>
-<p>Fonts can already carry small rules, like “draw f and i as one shape.” This one goes further: it has a whole chess program inside, 27 KB of it, stored next to the letters.</p>
+<p>Fonts can already carry small rules, like “draw f and i as one shape.” This one goes further: it has a whole chess program inside, 33 KB of it, stored next to the letters.</p>
 <p>That relies on an experimental feature of HarfBuzz, software that many apps and browsers use to turn text into shapes. The feature lets a font bring its own program, written in WebAssembly. HarfBuzz gives it the letters you typed, and the program decides which shapes to draw. Here, it draws a chessboard.</p>
 <h3>Why this page needs JavaScript</h3>
 <p>No browser turns that feature on. So this page loads its own copy of HarfBuzz with the feature switched on, and draws the shapes that come back. The JavaScript doesn’t know any chess. It passes along your text and the slider, and the font does the rest.</p>

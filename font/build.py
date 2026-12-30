@@ -6,15 +6,15 @@ from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
-from fontTools.pens.areaPen import AreaPen
 from fontTools.colorLib.builder import buildCOLR, buildCPAL
 from engine import *
 import engine
+from pieces import piece
 
 MOVES = int(sys.argv[1]) if len(sys.argv) > 1 else 33
 OUT = sys.argv[2] if len(sys.argv) > 2 else "Chess"
-D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "third_party", "dejavu", "")
-sans, mono = TTFont(D + "DejaVuSans.ttf"), TTFont(D + "DejaVuSansMono.ttf")
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "third_party", "")
+mono = TTFont(D + "dejavu/DejaVuSansMono.ttf")
 
 CELLW, TOP, UPM = 1000, -450, 1000
 COLX, COLW, ROWS, ROWH = 8300, 2660, 17, 470
@@ -59,21 +59,9 @@ def comp(parts):
         c = GlyphComponent(); c.glyphName = name(ref) if isinstance(ref, int) else ref
         c.x, c.y, c.flags = int(x), int(y), 0x4 | 0x2; g.components.append(c)
     return g
-def outline(font, cp, scale, dx=0, dy=0, outer=False):
-    gs = font.getGlyphSet(); rec = DecomposingRecordingPen(gs); gs[font.getBestCmap()[cp]].draw(rec)
-    cs, cur = [], []
-    for op in rec.value:
-        cur.append(op)
-        if op[0] in ("closePath", "endPath"): cs.append(cur); cur = []
-    if outer:
-        def ar(c):
-            p = AreaPen()
-            for o, z in c: getattr(p, o)(*z)
-            return p.value
-        big = max(cs, key=lambda c: abs(ar(c))); cs = [c for c in cs if ar(c) * ar(big) > 0]
-    pen = TTGlyphPen(None); t = TransformPen(pen, (scale, 0, 0, scale, dx, dy))
-    for c in cs:
-        for o, z in c: getattr(t, o)(*z)
+def outline(font, cp, scale):
+    gs = font.getGlyphSet(); rec = DecomposingRecordingPen(gs); gs[font.getBestCmap()[cp]].draw(rec); pen = TTGlyphPen(None); t = TransformPen(pen, (scale, 0, 0, scale, 0, 0))
+    for o, z in rec.value: getattr(t, o)(*z)
     return pen.glyph()
 def rects(rs):
     p = TTGlyphPen(None)
@@ -83,8 +71,9 @@ def rects(rs):
 s = UPM / mono["head"].unitsPerEm
 CW = round(mono["hmtx"]["a"][0] * s)
 helpers = {}
+gl_count = lambda g: getattr(g, "numberOfContours", 0)
 def helper(nm, g): helpers[nm] = g; return nm
-SM, XS_, LIST = .45, .27, .315                                       # sizes of the message, the board's labels and the list of moves
+SM, XS_, LIST = .45, .2, .315                                       # sizes of the message, the board's labels and the list of moves
 for c in ASCII:
     glyf[CHR[c]] = outline(mono, ord(c), s); adv[CHR[c]] = CW
     helper("s_%d" % ord(c), outline(mono, ord(c), s * SM)); helper("l_%d" % ord(c), outline(mono, ord(c), s * LIST))
@@ -100,12 +89,10 @@ for (n, k, c), g in CH.items():
     parts = text(c, x0 + slot * CW * LIST, y, "l", LIST)
     if k == 0: parts = text("%2d." % (n + 1), x0, y, "l", LIST) + parts
     words(g, parts)
-ps = .98 * CELLW / 1.0 / sans["head"].unitsPerEm
-for k, off in zip("KQRBNP", range(6)):
-    a0 = sans["hmtx"][sans.getBestCmap()[0x2654 + off]][0]
-    dx, dy = (CELLW - a0 * ps) / 2, 130
-    helper("line_" + k, outline(sans, 0x2654 + off, ps, dx, dy)); helper("fill_" + k, outline(sans, 0x2654 + off, ps, dx, dy, True))
-    helper("solid_" + k, outline(sans, 0x265A + off, ps, dx, dy))
+for k in "KQRBNP":
+    for c in "wb":
+        body, lines = piece(D + "cburnett/" + k.lower() + ("l" if c == "w" else "d") + ".svg", CELLW, c == "b")
+        helper("body_" + c + k, body); helper("lines_" + c + k, lines)
 helper("sq", rects([(0, 0, CELLW, CELLW)]))
 PAL = ["#EBE3D2", "#A98B6D", "#F2C94C", "#D9574A", "#FFFFFF", "#1E1B18", "#6E5A48", "#F0E8DA", "#2E7D5BD0"]
 LIGHT, DARK, YEL, RED, WHITE, INK, FRAME, EDGE, GREEN = range(9)
@@ -120,11 +107,10 @@ for (i, v, h), g in Z.items():
     L = []
     if h: L.append((placed("sq", i), RED if h == 3 else YEL))
     if v:
-        k = v[1]
-        L += [(placed("fill_" + k, i), WHITE), (placed("line_" + k, i), INK)] if v[0] == "w" else \
-             [(placed("fill_" + k, i), EDGE), (placed("solid_" + k, i), INK)]
+        L += [(placed("body_" + v, i), WHITE if v[0] == "w" else INK)]
+        if gl_count(helpers["lines_" + v]): L += [(placed("lines_" + v, i), INK if v[0] == "w" else EDGE)]
     layers[name(g)] = L
-    glyf[g] = comp([(L[-1][0], 0, 0)])
+    glyf[g] = comp([(L[-1][0] if v and v[0] == "w" else placed("body_" + v, i) if v else L[0][0], 0, 0)])      # for apps without color
 p = TTGlyphPen(None); c_, r_, k_ = CELLW / 2, 170, 170 * 2 * .41421356
 p.moveTo((c_ + r_, c_))
 for x, y, x1, y1 in ((1, -1, 0, -1), (-1, -1, -1, 0), (-1, 1, 0, 1), (1, 1, 1, 0)):      # a circle from eight curves
@@ -139,8 +125,8 @@ helper("b_light", rects([(0, B0, 8 * CELLW, TOP)]))
 helper("b_dark", rects([(f * CELLW, TOP - (r + 1) * CELLW, (f + 1) * CELLW, TOP - r * CELLW) for r in range(8) for f in range(8) if (r + f) % 2]))
 labs = {0: [], 1: []}
 for i in range(8):
-    labs[i % 2] += [("x_" + str(8 - i), 45, TOP - i * CELLW - 235)]
-    labs[(7 + i) % 2] += [("x_" + FILES[i], (i + 1) * CELLW - 205, B0 + 55)]
+    labs[i % 2] += [("x_" + str(8 - i), 30, TOP - i * CELLW - 180)]
+    labs[(7 + i) % 2] += [("x_" + FILES[i], (i + 1) * CELLW - 138, B0 + 40)]
 helper("b_lab0", comp(labs[0])); helper("b_lab1", comp(labs[1]))
 layers[name(BOARD)] = [("b_light", LIGHT), ("b_dark", DARK), ("b_lab0", DARK), ("b_lab1", LIGHT)]
 glyf[BOARD] = comp([("b_dark", 0, 0)])
@@ -164,7 +150,8 @@ fb.setupHorizontalMetrics({n: (adv.get(i, 0), getattr(gl[n], "xMin", 0) or 0) fo
 ASC, DESC = 800, B0 - 100
 fb.setupHorizontalHeader(ascent=ASC, descent=DESC)
 fb.setupNameTable({"familyName": "Chess", "styleName": "Regular",
-  "copyright": "Outlines derived from DejaVu (Bitstream Vera license); engine in GSUB."})
+  "copyright": "Letters from DejaVu Sans Mono (Bitstream Vera license). Chess pieces by Colin M.L. Burnett (BSD license).",
+  "licenseDescription": open(D + "cburnett/LICENSE.txt", encoding="utf-8").read()})
 fb.setupOS2(sTypoAscender=ASC, sTypoDescender=DESC, sTypoLineGap=0, usWinAscent=ASC, usWinDescent=-DESC, fsSelection=0xC0, version=4)
 fb.setupPost(keepGlyphNames=False)
 f = fb.font

@@ -1,6 +1,6 @@
 // The font's shaping program: HarfBuzz hands it the text, it plays the game and hands back a board.
 // Built to WebAssembly and stored in the font's "Wasm" table. See HarfBuzz's docs/wasm-shaper.md for the interface.
-#include "engine.h"
+#include "notation.h"
 #define IMPORT(n) __attribute__((import_module("env"), import_name(#n))) extern
 typedef struct { u32 codepoint, mask, cluster, var1, var2; } Info;
 typedef struct { int32_t x_advance, y_advance, x_offset, y_offset; u32 var; } Place;
@@ -25,7 +25,7 @@ void *memcpy(void *d, const void *s, unsigned long n) { u8 *p = d; const u8 *q =
 // Where build.py put the drawings, in Unicode's private area. A square is 0 for a1 and 63 for h8.
 enum { MESSAGE = 0xE000, SMALL = 0xE080, BOARD = 0xE100, PIECES = 0xE200, DOT = 0xF000 };
 // The layout of build.py's drawings, in thousandths of the font size
-enum { WIDTH = 602, TOP = -450, LISTX = 8300, LISTW = 2660, LISTY = -330, ROWS = 17, ROWH = 470, MAXOUT = 900 };
+enum { WIDTH = 602, TOP = -450, LISTX = 8300, LISTY = -330, ROWS = 17, ROWH = 470, MAXOUT = 900 };
 
 static Info out[MAXOUT]; static Place at[MAXOUT]; static u32 count; static u32 font; static int sx, sy;
 static void put(u32 codepoint, int x, int y) {
@@ -39,7 +39,7 @@ static int text(u32 set, const char *s, int x, int y, int size) { for (; *s; s++
 // If it ever starts afresh, the same thinking gives the same replies.
 enum { KEPT = 4096 };
 static u64 kept_key[KEPT]; static Move kept_move[KEPT];
-static Move played[1024]; static int nplayed;
+static char played[1024][8]; static int nplayed;                      // in chess notation
 
 static const char *over(const Pos *p) {                              // is the game over, with p->stm to move?
   Move l[256];
@@ -67,26 +67,39 @@ __attribute__((export_name("shape"))) int shape(u32 plan, u32 font_, u32 buffer,
   }
 
   static Pos p; start(&p); nseen = 0; seen[nseen++] = p.key;
-  u64 line = mix(level); const char *say = 0; int from = -1, bad = -1, stop = 0, first = 64, a = -1, b = -1; u32 i = 0, loose = 0;
-  // two squares make a move; anything else is skipped
+  u64 line = mix(level), yellow = 0, red = 0, dots = 0; static char ask[40]; const char *say = 0;
+  int from = -1, stop = 0, half = 0, a = -1, b = -1; u32 i = 0, since = 0;                    // since: where the unfinished move starts
+  static Reading r; Text t = {&c.info[0].codepoint, sizeof(Info), c.length};
   while (i < c.length && !stop) {
-    u32 f = c.info[i].codepoint | 32, r = i + 1 < c.length ? c.info[i + 1].codepoint : 0;
-    if (f < 'a' || f > 'h' || r < '1' || r > '8') { i++; continue; }
-    int s = (r - '1') * 8 + f - 'a'; i += 2; loose = i;
-    if (from < 0) { from = s; continue; }
-    Move l[256], m = 0; int n = legal_moves(&p, l);
-    for (int k = 0; k < n; k++) if (FROM(l[k]) == from && TO(l[k]) == s && (!PROMO(l[k]) || PROMO(l[k]) == Q)) m = l[k];
-    a = from; b = s; from = -1;
-    if (!m) { say = "illegal move"; bad = a; first = b; stop = 1; break; }
-    if (nplayed > 900) { say = "no moves left"; break; }
-    make(&p, m); seen[nseen++] = p.key; played[nplayed++] = m; line = mix(line ^ m);
+    read_move(&p, &t, i, from, &r);
+    if (from < 0 && r.kind != NOTHING) since = i;
+    i = r.used;
+    if (r.kind == NOTHING) { if (from < 0) since = i; continue; }
+    if (r.kind == HALF) {
+      half = 1; if (from < 0 && r.square >= 0 && p.at[r.square] != 15 && r.used == since + 2) { from = r.square; continue; }
+      break;
+    }
+    if (r.kind == WRONG) { say = "illegal move"; half = stop = 1; red = (r.square >= 0 ? BIT(r.square) : 0) | (from >= 0 ? BIT(from) : 0); break; }
+    if (r.kind == PROMOTE) { say = "type q, r, b or n"; half = stop = 1; break; }
+    if (r.kind == UNSURE) {                                          // "Nbd2 or Nfd2?"
+      int n = 0, k = 0; half = stop = 1;
+      for (int m = 0; m < r.nfit; m++) if (!PROMO(r.fit[m]) || PROMO(r.fit[m]) == Q) r.fit[k++] = r.fit[m];
+      r.nfit = k;
+      if (k > 3) say = "which one?";
+      else { for (int m = 0; m < k; m++) { if (m) { const char *s = m < k - 1 ? ", " : " or "; while (*s) ask[n++] = *s++; } n += name_move(&p, r.fit[m], ask + n); if (PROMO(r.fit[m])) { while (ask[n - 1] != '=') n--; n--; } if (ask[n - 1] == '+' || ask[n - 1] == '#') n--; }
+             ask[n++] = '?'; ask[n] = 0; say = n > 22 ? "which one?" : ask; }      // longer would run into the letters being typed
+      break;
+    }
+    if (nplayed > 900) { say = "no moves left"; stop = 1; break; }
+    Move m = r.move; a = FROM(m); b = TO(m); from = -1; half = 0; since = i;
+    name_move(&p, m, played[nplayed++]); make(&p, m); seen[nseen++] = p.key; line = mix(line ^ m);
     if ((say = over(&p))) { stop = 1; break; }
     u32 h = line % KEPT; Move re = kept_key[h] == line ? kept_move[h] : 0;
     if (!re) {
       if (wait) { say = "thinking..."; stop = 1; break; }
       re = think(&p, level, line); kept_key[h] = line; kept_move[h] = re;
     }
-    make(&p, re); seen[nseen++] = p.key; played[nplayed++] = re; line = mix(line ^ re); a = FROM(re); b = TO(re);
+    name_move(&p, re, played[nplayed++]); make(&p, re); seen[nseen++] = p.key; line = mix(line ^ re); a = FROM(re); b = TO(re);
     if ((say = over(&p))) stop = 1;
   }
   int check = in_check(&p, p.stm), king = LSB(p.pc[K] & p.col[p.stm]);
@@ -94,13 +107,12 @@ __attribute__((export_name("shape"))) int shape(u32 plan, u32 font_, u32 buffer,
 
   // the board: yellow for the last move, red for a check or a move that isn't allowed
   put(BOARD, 0, 0);
-  u64 yellow = 0, red = 0, dots = 0;
-  if (bad >= 0) red = BIT(bad) | BIT(first);
-  else if (from >= 0) {                                              // half a move: show where that piece can go
-    Move l[256]; int n = legal_moves(&p, l); yellow = BIT(from);
-    for (int k = 0; k < n; k++) if (FROM(l[k]) == from) dots |= BIT(TO(l[k]));
-  } else if (a >= 0) yellow = BIT(a) | BIT(b);
-  if (check && bad < 0) red = BIT(king) | (attackers(&p, king, p.col[0] | p.col[1]) & p.col[!p.stm]);
+  if (half && !red) {                                                // half a move: the pieces it could be, and where they can go
+    for (int k = 0; k < r.nfit; k++) { yellow |= BIT(FROM(r.fit[k])); dots |= BIT(TO(r.fit[k])); }
+    if (from >= 0) yellow |= BIT(from);
+  }
+  if (!half && a >= 0) yellow = BIT(a) | BIT(b);
+  if (check && !(half && red)) red = BIT(king) | (attackers(&p, king, p.col[0] | p.col[1]) & p.col[!p.stm]);
   for (int s = 0; s < 64; s++) {
     int k = p.at[s], w = k == 15 ? 0 : 1 + (k & 7) + (k >> 3) * 6, h = red & BIT(s) ? 3 : yellow & BIT(s) ? 1 : 0;
     if (w || h) put(PIECES + s * 52 + w * 4 + h, 0, 0);
@@ -109,26 +121,18 @@ __attribute__((export_name("shape"))) int shape(u32 plan, u32 font_, u32 buffer,
 
   int len = 0; while (say[len]) len++;
   text(MESSAGE, say, 8000 - len * WIDTH * 45 / 100, 0, 450);
-  // letters that aren't part of a move yet
-  char half[4] = {0}; int k = 0;
-  if (!stop) {
-    if (from >= 0) { half[k++] = 'a' + (from & 7); half[k++] = '1' + (from >> 3); }
-    if (loose < c.length) { u32 t = c.info[c.length - 1].codepoint | 32; if (t >= 'a' && t <= 'h') half[k++] = t; }
+  if (half) {                                                        // the letters of a move that isn't finished
+    char s[8]; int k = 0; for (u32 x = since; x < c.length && k < 7; x++) { u32 z = letter(&t, x); if (z > 32 && z < 127) s[k++] = z; }
+    s[k] = 0; text(MESSAGE, s, 0, 0, 450);
   }
-  text(MESSAGE, half, 0, 0, 450);
 
-  // the list of moves: the last 34 pairs, in two columns
-  int pairs = (nplayed + 1) / 2, skip = pairs > 2 * ROWS ? pairs - 2 * ROWS : 0;
+  // the list of moves: the last 17 pairs
+  int pairs = (nplayed + 1) / 2, skip = pairs > ROWS ? pairs - ROWS : 0;
   for (int n = skip; n < pairs; n++) {
-    char s[20]; int j = 0, q = n + 1, slot = n - skip;
-    if (q > 99) s[j++] = '0' + q / 100; else if (q > 9) ; else s[j++] = ' ';
-    if (q > 9) s[j++] = '0' + q / 10 % 10;
-    s[j++] = '0' + q % 10; s[j++] = '.';
-    for (int e = 0; e < 2 && n * 2 + e < nplayed; e++) {
-      Move m = played[n * 2 + e]; if (j < 4 || e) s[j++] = ' ';
-      s[j++] = 'a' + (FROM(m) & 7); s[j++] = '1' + (FROM(m) >> 3); s[j++] = 'a' + (TO(m) & 7); s[j++] = '1' + (TO(m) >> 3);
-    }
-    s[j] = 0; text(SMALL, s, LISTX + slot / ROWS * LISTW, TOP + LISTY - slot % ROWS * ROWH, 315);
+    char s[8]; int j = 0, q = n + 1, y = TOP + LISTY - (n - skip) * ROWH, w = WIDTH * 315 / 1000;
+    s[j++] = q > 99 ? '0' + q / 100 : ' '; s[j++] = q > 9 ? '0' + q / 10 % 10 : ' '; s[j++] = '0' + q % 10; s[j++] = '.'; s[j] = 0;
+    text(SMALL, s, LISTX - w, y, 315); text(SMALL, played[n * 2], LISTX + 4 * w, y, 315);
+    if (n * 2 + 1 < nplayed) text(SMALL, played[n * 2 + 1], LISTX + 12 * w, y, 315);
   }
 
   if (!buffer_contents_realloc(&c, count)) return 0;

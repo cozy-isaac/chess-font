@@ -3,10 +3,10 @@
 A font with a strong chess engine in its `Wasm` table, a `STRG` axis that sets how well it plays, and a weak engine made of GSUB rules for apps that can't run the first. The demo page is in `docs/`. See README.md for the commands. This folder is its own git repo and must work without anything outside it.
 
 ## Layout
-- `wasm/engine.h`: the strong engine, in C with no libraries. `wasm/shape.c`: the font's program, which reads the text, asks the engine and lays out the glyphs. `wasm/chess.wasm`: the two compiled, kept on purpose. `wasm/uci.c`: the engine as an ordinary program, for perft and matches.
+- `wasm/engine.h`: the strong engine, in C with no libraries. `wasm/notation.h`: reads and writes moves. `wasm/shape.c`: the font's program, which reads the text, asks the engine and lays out the glyphs. `wasm/chess.wasm`: all of it compiled, kept on purpose. `wasm/uci.c`: the engine as an ordinary program, for perft and matches.
 - `wasm/host/`: what HarfBuzz needs to compile for the page: a stand-in for wasm-micro-runtime's header, and the few functions the page calls.
 - `docs/harfbuzz.js`: that runtime, on top of the browser's WebAssembly, in a worker. `docs/chess.js`: sends the text and draws the glyphs. Neither knows any chess; keep it that way, because the page says so.
-- `font/engine.py`: the weak engine, as GSUB rules. `font/build.py`: outlines, colors, the axis, and saving the font.
+- `font/engine.py`: the weak engine, as GSUB rules. `font/build.py`: outlines, colors, the axis, and saving the font. `font/pieces.py`: turns the SVG pieces in `third_party/cburnett/` into outlines, two layers for each piece.
 - `wasm/check.py` and `font/check.py`: whole games compared with python-chess.
 - `docs/`: static site for GitHub Pages. The fonts and `harfbuzz.wasm` there are build outputs that are kept on purpose. HarfBuzz can't read WOFF2, so the page loads `Chess.ttf` for it and `Chess.woff2` for the plain text box. `preview.png` (1200×630) is the link preview and README picture: the game `f2f3g2g4` at strength 10. Its address in the page's `og:image` tag must be a full URL.
 
@@ -24,6 +24,8 @@ A font with a strong chess engine in its `Wasm` table, a `STRG` axis that sets h
 
 ## How the strong engine works
 - HarfBuzz calls `shape()` with the text. It replays the game, and looks up earlier replies in a table that lives as long as HarfBuzz keeps the program's instance, which is from one call to the next. Without the table, every key would cost a whole game of thinking.
+- Two styles of typing, chess notation and two squares, can be mixed. A square with your own piece on it is where a move starts; any other square is where one ends. A move is played as soon as it's complete, so no complete move may be the start of another. The one exception is O-O, which becomes O-O-O if you keep typing. `wasm/check.py` tests every keystroke of every move for this.
+- A capital B is a bishop. A lower-case b is the b file, unless no pawn can make that move and a bishop can.
 - The page shapes each new text twice. With the feature `WAIT` on, the program shows your move and "thinking..." without searching. Then it shapes again to get the reply.
 - `font_copy_coords` gives the axis as a number from -16384 to 16384, with 0 at the default of 5.
 - The engine: bitboards, alpha-beta with a transposition table, null moves and late move reductions, and PeSTO's piece values. Levels 1 to 5 search a fixed depth and misjudge each move by a random amount that depends only on the game. Levels 6 to 10 have a budget of positions.

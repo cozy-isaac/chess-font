@@ -585,7 +585,7 @@ def program(moves, CH):
         ALONE = {g: alloc("ALONE", g) for g in [*c.values(), *Q]}
         rev([Rule({g: g for g in [*c.values(), START, *Q]}, back=[ALL]), Rule(ALONE)], free=False)
         multiple({x: [START, g] for g, x in ALONE.items()})
-        multiple({sp: []})
+        multiple({c[x]: [] for x in " qQrRnN="})                     # also the letter after a pawn that becomes a queen; here it always does
     rev([Rule({c["-"]: DEL}, back=[Q], ahead=[Q]), Rule({sp: DEL}, back=[Q | {START}]), Rule({sp: DEL}, back=[{sp}, Q | {START}])], free=False)
     multiple({START: start_board(), DEL: []})
     mark = len(PROGRAM)

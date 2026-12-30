@@ -95,16 +95,17 @@ function start(hbBytes, fontBytes) {
       hb.set_strength(strength);
       const t = new TextEncoder().encode(text.slice(0, 20000)); mem().set(t, room);
       const n = hb.shape_text(room, t.length, wait ? 1 : 0); if (n < 0) return null;
-      const glyphs = ints(n * 3), fresh = []; let words = "", list = "", last = 0;
+      const glyphs = ints(n * 3), fresh = []; let words = "", list = "", last = 0, done = false, wasX = 0, wasY = 0;
       for (let k = 0; k < n; k++) {
         const g = glyphs[k * 3], c = letters.get(g);
-        if (c && glyphs[k * 3 + 1] > 1000) { if (words && glyphs[k * 3 + 1] - last > 400) words += " "; words += c; last = glyphs[k * 3 + 1]; }
-        list += small.get(g) ?? "";
+        if (c && glyphs[k * 3 + 1] < last) done = true;                      // back at the left: the letters being typed, which come after the message
+        if (c && !done) { if (words && glyphs[k * 3 + 1] - last > 400) words += " "; words += c; last = glyphs[k * 3 + 1]; }
+        const l = small.get(g); if (l) { const x = glyphs[k * 3 + 1], y = glyphs[k * 3 + 2]; if (y !== wasY || x - wasX > 250) list += " "; list += l; wasX = x; wasY = y; }
         if (sent.has(g)) continue;
-        sent.add(g); const l = ints(hb.layers(g) * 2);
-        fresh.push([g, Array.from({ length: l.length / 2 }, (_, j) => [string(hb.outline(l[j * 2])), l[j * 2 + 1]])]);
+        sent.add(g); const o = ints(hb.layers(g) * 2);
+        fresh.push([g, Array.from({ length: o.length / 2 }, (_, j) => [string(hb.outline(o[j * 2])), o[j * 2 + 1]])]);
       }
-      return { glyphs, fresh, words, last: list.slice(-4) };
+      return { glyphs, fresh, words, last: list.split(" ").pop() };
     },
   };
 }
