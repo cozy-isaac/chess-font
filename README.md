@@ -50,6 +50,7 @@ After changing the engine, run `make engine` (needs Clang and LLD). To rebuild t
 - [Othello.ttf](https://cozy-isaac.github.io/othello-font/): plays Othello
 - [Minesweeper.ttf](https://cozy-isaac.github.io/minesweeper-font/): turns words into minefields
 - [Life.ttf](https://cozy-isaac.github.io/life-font/): brings your words to life
+- [Broadside.ttf](https://cozy-isaac.github.io/broadside-font/): sinks battleships
 <!--/more-->
 
 ## License and credits
