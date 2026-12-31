@@ -29,7 +29,7 @@ The axis is called `STRG` and runs from 1 to 10, with 5 as the default. These ar
 At 10, a move takes about half a second in a browser on a desktop computer.
 
 ## Use it somewhere else
-Any program that uses HarfBuzz built with `-Dwasm=enabled` can run it. HarfBuzz's standard limits stop a program that runs too long: with a game typed one move at a time, strengths up to 7 fit in our tests, and 8 to 10 don't. Opening a long game all at once takes more, because every move has to be worked out again. In other apps, turn on the feature `ss01`, or start the text with the word `chess`, to play the simple version. It only understands moves typed as two squares, and its pawns always become queens.
+Any program that uses HarfBuzz built with `-Dwasm=enabled` can run it. HarfBuzz's standard limits stop a program that runs too long: with a game typed one move at a time, strengths up to 7 fit in my tests, and 8 to 10 don't. Opening a long game all at once takes more, because every move has to be worked out again. In other apps, turn on the feature `ss01`, or start the text with the word `chess`, to play the simple version. It only understands moves typed as two squares, and its pawns always become queens.
 
 You are white and go first. The two ways of typing moves can be mixed. If a move could mean two pieces, the font asks which: "Nbd2 or Nfd2?"
 

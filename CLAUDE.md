@@ -11,6 +11,7 @@ A font with a strong chess engine in its `Wasm` table, a `STRG` axis that sets h
 - `docs/`: static site for GitHub Pages. The fonts and `harfbuzz.wasm` there are build outputs that are kept on purpose. HarfBuzz can't read WOFF2, so the page loads `Chess.ttf` for it and `Chess.woff2` for the plain text box. `preview.png` (1200×630) is the link preview and README picture: the game `f2f3g2g4` at strength 10. Its address in the page's `og:image` tag must be a full URL.
 
 ## Rules for changes
+- "How this works" on the page gives exact figures (steps, rules, symbols, file size). Check them again after changing the rules.
 - This is the one project whose page uses JavaScript, because no browser runs a font's wasm program. If the strong version can't start, the page must still work with the GSUB one and say so.
 - After changing the engine or `shape.c`, run `make engine` and then `make test`. Games must match python-chess exactly.
 - The engine must always answer the same position and history the same way. It counts positions, never time, and forgets everything between moves. If it didn't, replaying a game would change it.
@@ -30,7 +31,7 @@ A font with a strong chess engine in its `Wasm` table, a `STRG` axis that sets h
 - `font_copy_coords` gives the axis as a number from -16384 to 16384, with 0 at the default of 5.
 - The engine: bitboards, alpha-beta with a transposition table, null moves and late move reductions, and PeSTO's piece values. Levels 1 to 5 search a fixed depth and misjudge each move by a random amount that depends only on the game. Levels 6 to 10 have a budget of positions. They always play the best move they find: an earlier version picked its first moves partly at random, which cost about a fifth of a pawn each and added little, since the same game must always replay the same way.
 - HarfBuzz reads the program's memory directly, but browsers keep the two memories apart. `harfbuzz.js` copies each range HarfBuzz checks with `validate_app_addr`, and copies it back when HarfBuzz's function returns.
-- The page's HarfBuzz is built with `HB_NO_WASM_BUDGET`, which is only safe because it only ever opens our own font. An ordinary build with its limits on draws the same boards up to strength 7 if the game is typed one move at a time, and stops the program from 8 up.
+- The page's HarfBuzz is built with `HB_NO_WASM_BUDGET`, which is only safe because it only ever opens this font. An ordinary build with its limits on draws the same boards up to strength 7 if the game is typed one move at a time, and stops the program from 8 up.
 
 ## How the GSUB engine works
 - Almost everything is GSUB type 8 (reverse chaining single substitution). It is contextual, works in place from right to left, and so can ripple a signal leftward in one pass.
